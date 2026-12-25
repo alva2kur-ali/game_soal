@@ -240,18 +240,44 @@ async function panggilTanyaAI() {
 }
 
 // ================= FITUR ADMIN =================
+function setVisibilityPasswordAdmin(terlihat) {
+  const input = document.getElementById('inputPassAdmin');
+  const btn = document.getElementById('btnTogglePass');
+  if (!input) return;
+
+  input.type = terlihat ? 'text' : 'password';
+  if (btn) {
+    btn.textContent = terlihat ? '🙈' : '👁️';
+    btn.setAttribute('aria-pressed', String(Boolean(terlihat)));
+    btn.setAttribute(
+      'aria-label',
+      terlihat ? 'Sembunyikan password' : 'Tampilkan password'
+    );
+  }
+}
+
+function togglePasswordAdmin() {
+  const input = document.getElementById('inputPassAdmin');
+  if (!input) return;
+  setVisibilityPasswordAdmin(input.type === 'password');
+}
+
 function bukaAdmin() {
   if (adminPasswordAktif) {
     tampilkanHalaman('admin');
     muatSoalAdmin();
   } else {
-    document.getElementById('inputPassAdmin').value = '';
+    const input = document.getElementById('inputPassAdmin');
+    if (input) input.value = '';
+    setVisibilityPasswordAdmin(false);
     tampilkanHalaman('login-admin');
+    if (input) input.focus();
   }
 }
 
 async function loginAdmin() {
-  const pass = document.getElementById('inputPassAdmin').value;
+  const input = document.getElementById('inputPassAdmin');
+  const pass = input ? input.value : '';
   if (!pass) return showToast('Masukkan password dulu!');
 
   try {
@@ -262,6 +288,8 @@ async function loginAdmin() {
     const json = await res.json();
     if (json.ok) {
       adminPasswordAktif = pass;
+      if (input) input.value = '';
+      setVisibilityPasswordAdmin(false);
       tampilkanHalaman('admin');
       muatSoalAdmin();
       showToast('Selamat datang, Admin!');
@@ -272,7 +300,6 @@ async function loginAdmin() {
     showToast('Gagal terhubung ke server.');
   }
 }
-
 function logoutAdmin() {
   adminPasswordAktif = '';
   resetFormSoal();
