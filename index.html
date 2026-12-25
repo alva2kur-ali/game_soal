@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Petualangan Kuis Kelas 2 SD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://script.google.com/macros/s/AKfycbyQweMCrpD85Mkff5muNAB-gUjeQlLu1zjz1p1YAF3Xfqkf-k-wr5hAPfwAWXTUIgzJ/exec" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,7 +15,7 @@
       <span class="brand-icon">🎒</span>
       <div>
         <h1>Kuis Ceria Kelas 2 SD</h1>
-        <p>Belajar sambil bermain & raih piala!</p>
+        <p>Belajar sambil bermain &amp; raih piala!</p>
       </div>
     </div>
     <div class="nav-btns">
@@ -107,7 +108,8 @@
       <h2>🔐 Login Guru / Admin</h2>
       <p>Masukkan password admin untuk mengelola bank soal.</p>
       <div class="form-group">
-        <input type="password" id="inputPassAdmin" placeholder="" />
+        <label for="inputPassAdmin">Password Admin</label>
+        <input type="password" id="inputPassAdmin" placeholder="Masukkan password admin..." />
       </div>
       <div class="feedback-actions">
         <button class="btn btn-primary" onclick="loginAdmin()">Masuk</button>
@@ -126,7 +128,7 @@
         <input type="hidden" id="soalId" />
         <div class="form-row">
           <div class="form-group">
-            <label>Bidang Studi</label>
+            <label for="adminMapel">Bidang Studi</label>
             <select id="adminMapel" required>
               <option value="Pendidikan Pancasila">Pendidikan Pancasila</option>
               <option value="Bahasa Indonesia">Bahasa Indonesia</option>
@@ -136,7 +138,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Jawaban Benar</label>
+            <label for="adminJawaban">Jawaban Benar</label>
             <select id="adminJawaban" required>
               <option value="A">A</option>
               <option value="B">B</option>
@@ -146,21 +148,21 @@
         </div>
 
         <div class="form-group">
-          <label>Pertanyaan</label>
+          <label for="adminPertanyaan">Pertanyaan</label>
           <textarea id="adminPertanyaan" rows="2" placeholder="Tulis pertanyaan di sini..." required></textarea>
         </div>
 
         <div class="form-row-3">
           <div class="form-group">
-            <label>Opsi A</label>
+            <label for="adminOpsiA">Opsi A</label>
             <input type="text" id="adminOpsiA" placeholder="Pilihan A" required />
           </div>
           <div class="form-group">
-            <label>Opsi B</label>
+            <label for="adminOpsiB">Opsi B</label>
             <input type="text" id="adminOpsiB" placeholder="Pilihan B" required />
           </div>
           <div class="form-group">
-            <label>Opsi C</label>
+            <label for="adminOpsiC">Opsi C</label>
             <input type="text" id="adminOpsiC" placeholder="Pilihan C" required />
           </div>
         </div>
@@ -175,13 +177,10 @@
         <table class="tabel-soal">
           <thead>
             <tr>
-              <th>ID</th>
               <th>Mapel</th>
               <th>Pertanyaan</th>
-              <th>Opsi_A</th>
-              <th>Opsi_B</th>
-              <th>Opsi_C</th>
-              <th>Jawaban</th>
+              <th>Kunci</th>
+              <th>Aksi</th>
             </tr>
           </thead>
           <tbody id="tbodySoal">
@@ -193,6 +192,6 @@
   </main>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=1"></script>
 </body>
 </html>
