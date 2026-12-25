@@ -22,20 +22,33 @@ function escapeAttr(teks) {
   return String(teks || '').replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
+async function postApi(payload) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+
 // ================= NAVIGASI =================
 function tampilkanHalaman(id) {
   document.querySelectorAll('.card').forEach(c => c.classList.remove('aktif'));
-  document.getElementById('halaman-' + id).classList.add('aktif');
+  const target = document.getElementById('halaman-' + id);
+  if (target) target.classList.add('aktif');
 
   document.getElementById('btnModeUser').classList.toggle('active', id !== 'admin' && id !== 'login-admin');
   document.getElementById('btnModeAdmin').classList.toggle('active', id === 'admin' || id === 'login-admin');
 }
 
+let toastTimer;
 function showToast(pesan) {
   const el = document.getElementById('toast');
   el.textContent = pesan;
   el.classList.remove('hidden');
-  setTimeout(() => el.classList.add('hidden'), 2600);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
 }
 
 // ================= EFEK SUARA (WEB AUDIO API) =================
@@ -113,7 +126,9 @@ async function mulaiKuis(mapel) {
   tampilkanHalaman('kuis');
 
   try {
-    const res = await fetch(`${API_URL}?action=getSoal&mapel=${encodeURIComponent(mapel)}`);
+    const res = await fetch(`${API_URL}?action=getSoal&mapel=${encodeURIComponent(mapel)}`, {
+      redirect: 'follow'
+    });
     const json = await res.json();
     if (!json.ok || !Array.isArray(json.data) || !json.data.length) {
       document.getElementById('teksPertanyaan').textContent =
@@ -203,10 +218,7 @@ async function selesaikanKuis() {
   mainkanTepukTangan();
 
   try {
-    await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'simpanSkor', nama, mapel: mapelAktif, skor })
-    });
+    await postApi({ action: 'simpanSkor', nama, mapel: mapelAktif, skor });
   } catch (_) {}
 }
 
@@ -222,17 +234,13 @@ async function panggilTanyaAI() {
   btn.disabled = true;
 
   try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'tanyaAI',
-        pertanyaan: s.pertanyaan,
-        pilihanUser: jawabanTerakhirUser,
-        jawabanBenar: s.jawaban,
-        opsiText: `A: ${s.opsiA}, B: ${s.opsiB}, C: ${s.opsiC}`
-      })
+    const json = await postApi({
+      action: 'tanyaAI',
+      pertanyaan: s.pertanyaan,
+      pilihanUser: jawabanTerakhirUser,
+      jawabanBenar: s.jawaban,
+      opsiText: `A: ${s.opsiA}, B: ${s.opsiB}, C: ${s.opsiC}`
     });
-    const json = await res.json();
     teksAI.textContent = json.ok ? json.penjelasan : (json.error || 'Penjelasan belum tersedia.');
   } catch (err) {
     teksAI.textContent = 'Maaf, koneksi ke Guru AI sedang gangguan.';
@@ -240,38 +248,31 @@ async function panggilTanyaAI() {
 }
 
 // ================= FITUR ADMIN =================
+function getTombolMataPassword() {
+  return document.getElementById('btnTogglePass') || document.getElementById('togglePassword');
+}
+
 function setVisibilityPasswordAdmin(terlihat) {
   const input = document.getElementById('inputPassAdmin');
-  const btn = document.getElementById('btnTogglePass');
+  const btn = getTombolMataPassword();
   if (!input) return;
 
   input.type = terlihat ? 'text' : 'password';
   if (btn) {
     btn.textContent = terlihat ? '🙈' : '👁️';
     btn.setAttribute('aria-pressed', String(Boolean(terlihat)));
-    btn.setAttribute(
-      'aria-label',
-      terlihat ? 'Sembunyikan password' : 'Tampilkan password'
-    );
+    btn.setAttribute('aria-label', terlihat ? 'Sembunyikan password' : 'Tampilkan password');
   }
 }
+
 function lihatPassword() {
-  const inputPass = document.getElementById('inputPassAdmin');
-  const btnEye = document.getElementById('togglePassword');
-
-  if (inputPass.type === 'password') {
-    inputPass.type = 'text';
-    btnEye.textContent = '🙈'; // Ikon saat password terlihat
-  } else {
-    inputPass.type = 'password';
-    btnEye.textContent = '👁️'; // Ikon saat password tersembunyi
-  }
-}
-
-function togglePasswordAdmin() {
   const input = document.getElementById('inputPassAdmin');
   if (!input) return;
   setVisibilityPasswordAdmin(input.type === 'password');
+}
+
+function togglePasswordAdmin() {
+  lihatPassword();
 }
 
 function bukaAdmin() {
@@ -293,11 +294,7 @@ async function loginAdmin() {
   if (!pass) return showToast('Masukkan password dulu!');
 
   try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'adminLogin', password: pass })
-    });
-    const json = await res.json();
+    const json = await postApi({ action: 'adminLogin', password: pass });
     if (json.ok) {
       adminPasswordAktif = pass;
       if (input) input.value = '';
@@ -312,21 +309,27 @@ async function loginAdmin() {
     showToast('Gagal terhubung ke server.');
   }
 }
+
 function logoutAdmin() {
   adminPasswordAktif = '';
+  const input = document.getElementById('inputPassAdmin');
+  if (input) input.value = '';
+  setVisibilityPasswordAdmin(false);
   resetFormSoal();
   tampilkanHalaman('beranda');
 }
 
 async function muatSoalAdmin() {
   const tbody = document.getElementById('tbodySoal');
-  tbody.innerHTML = '<tr><td colspan="4" class="text-center">Memuat...</td></tr>';
+  const jumlahKolom = document.querySelectorAll('#halaman-admin .tabel-soal thead th').length || 7;
+  tbody.innerHTML = `<tr><td colspan="${jumlahKolom}" class="text-center">Memuat...</td></tr>`;
+
   try {
-    const res = await fetch(`${API_URL}?action=getSoal&mapel=SEMUA`);
+    const res = await fetch(`${API_URL}?action=getSoal&mapel=SEMUA`, { redirect: 'follow' });
     const json = await res.json();
     semuaSoalAdmin = Array.isArray(json.data) ? json.data : [];
     if (!semuaSoalAdmin.length) {
-      tbody.innerHTML = '<tr><td colspan="4" class="text-center">Belum ada soal.</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="${jumlahKolom}" class="text-center">Belum ada soal.</td></tr>`;
       return;
     }
     tbody.innerHTML = semuaSoalAdmin
@@ -336,6 +339,9 @@ async function muatSoalAdmin() {
           <tr>
             <td><strong>${escapeHtml(s.mapel)}</strong></td>
             <td>${escapeHtml(s.pertanyaan)}</td>
+            <td>${escapeHtml(s.opsiA)}</td>
+            <td>${escapeHtml(s.opsiB)}</td>
+            <td>${escapeHtml(s.opsiC)}</td>
             <td><strong>${escapeHtml(s.jawaban)}</strong></td>
             <td class="aksi-cell">
               <button type="button" class="btn btn-warning btn-sm" onclick="pilihEdit('${safeId}')">Edit</button>
@@ -346,7 +352,7 @@ async function muatSoalAdmin() {
       })
       .join('');
   } catch (err) {
-    tbody.innerHTML = '<tr><td colspan="4" class="text-center">Gagal memuat data.</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="${jumlahKolom}" class="text-center">Gagal memuat data.</td></tr>`;
   }
 }
 
@@ -363,17 +369,13 @@ async function simpanAtauEditSoal() {
   };
 
   try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: id ? 'editSoal' : 'simpanSoal',
-        password: adminPasswordAktif,
-        data
-      })
+    const json = await postApi({
+      action: id ? 'editSoal' : 'simpanSoal',
+      password: adminPasswordAktif,
+      data
     });
-    const json = await res.json();
     if (json.ok) {
-      showToast(json.message);
+      showToast(json.message || 'Soal tersimpan.');
       resetFormSoal();
       muatSoalAdmin();
     } else {
@@ -401,11 +403,7 @@ function pilihEdit(id) {
 async function hapusSoal(id) {
   if (!confirm('Yakin ingin menghapus soal ini?')) return;
   try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'hapusSoal', password: adminPasswordAktif, id })
-    });
-    const json = await res.json();
+    const json = await postApi({ action: 'hapusSoal', password: adminPasswordAktif, id });
     if (json.ok) {
       showToast('Soal dihapus.');
       muatSoalAdmin();
