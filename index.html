@@ -103,19 +103,16 @@
       </div>
     </section>
 
-    <!-- 4. LOGIN ADMIN -->
-    <section id="halaman-login-admin" class="card">
-      <h2>🔐 Login Guru / Admin</h2>
-      <p>Masukkan password admin untuk mengelola bank soal.</p>
-      <div class="form-group">
+         <div class="form-group">
         <label for="inputPassAdmin">Password Admin</label>
-        <input type="password" id="inputPassAdmin" placeholder="Masukkan password admin..." />
+        <div class="password-wrapper">
+          <input type="password" id="inputPassAdmin" placeholder="Masukkan password admin..." />
+          <button type="button" id="togglePassword" class="btn-eye" onclick="lihatPassword()" aria-label="Lihat password">
+            👁️
+          </button>
+        </div>
       </div>
-      <div class="feedback-actions">
-        <button class="btn btn-primary" onclick="loginAdmin()">Masuk</button>
-        <button class="btn btn-light" onclick="tampilkanHalaman('beranda')">Batal</button>
-      </div>
-    </section>
+
 
     <!-- 5. PANEL ADMIN -->
     <section id="halaman-admin" class="card">
