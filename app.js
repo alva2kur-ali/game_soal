@@ -1,5 +1,5 @@
 // === GANTI DENGAN URL WEB APP APPS SCRIPT ANDA ===
-const API_URL = 'https://script.google.com/macros/s/AKfycbxaOLCNxyjtfcjgBnpec0vnVn378zDNK2DP4TObkAfMneBFzfSPXI9HaFKxVrOaNCPd/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzhM0tnc2eroAZ72Py2-96ujWJlcJ8XLM2j1tCu7kXJg0jAEk3z0U86dYPcm1NCOTMy/exec;
 
 let daftarSoal = [];
 let indexSoal = 0;
