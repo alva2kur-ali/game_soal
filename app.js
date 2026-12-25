@@ -1,5 +1,5 @@
-// === GANTI DENGAN URL WEB APP APPS SCRIPT ANDA ===
-const API_URL = 'https://script.google.com/macros/s/AKfycbzhM0tnc2eroAZ72Py2-96ujWJlcJ8XLM2j1tCu7kXJg0jAEk3z0U86dYPcm1NCOTMy/exec;
+// === URL WEB APP APPS SCRIPT ===
+const API_URL = 'https://script.google.com/macros/s/AKfycbzhM0tnc2eroAZ72Py2-96ujWJlcJ8XLM2j1tCu7kXJg0jAEk3z0U86dYPcm1NCOTMy/exec';
 
 let daftarSoal = [];
 let indexSoal = 0;
@@ -8,6 +8,19 @@ let mapelAktif = '';
 let jawabanTerakhirUser = '';
 let adminPasswordAktif = '';
 let semuaSoalAdmin = [];
+
+function escapeHtml(teks) {
+  return String(teks || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeAttr(teks) {
+  return String(teks || '').replace(/[^a-zA-Z0-9_-]/g, '');
+}
 
 // ================= NAVIGASI =================
 function tampilkanHalaman(id) {
@@ -33,13 +46,12 @@ function getAudioCtx() {
   return audioCtx;
 }
 
-// Suara tepuk tangan ceria
 function mainkanTepukTangan() {
   const ctx = getAudioCtx();
   const durasi = 0.08;
   for (let i = 0; i < 10; i++) {
     const start = ctx.currentTime + i * 0.09 + Math.random() * 0.02;
-    const bufferSize = ctx.sampleRate * durasi;
+    const bufferSize = Math.floor(ctx.sampleRate * durasi);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let j = 0; j < bufferSize; j++) {
@@ -64,7 +76,6 @@ function mainkanTepukTangan() {
   }
 }
 
-// Suara "dodot" (dua nada turun lucu)
 function mainkanSuaraDodot() {
   const ctx = getAudioCtx();
   const now = ctx.currentTime;
@@ -85,7 +96,6 @@ function mainkanSuaraDodot() {
     osc.stop(mulai + dur);
   };
 
-  // "do-" lalu "-dot!"
   buatNada(260, 220, now, 0.16);
   buatNada(210, 110, now + 0.18, 0.32);
 }
@@ -105,14 +115,16 @@ async function mulaiKuis(mapel) {
   try {
     const res = await fetch(`${API_URL}?action=getSoal&mapel=${encodeURIComponent(mapel)}`);
     const json = await res.json();
-    if (!json.ok || !json.data.length) {
-      document.getElementById('teksPertanyaan').textContent = `Belum ada soal untuk ${mapel}. Tambahkan lewat menu Admin ya!`;
+    if (!json.ok || !Array.isArray(json.data) || !json.data.length) {
+      document.getElementById('teksPertanyaan').textContent =
+        json.error || `Belum ada soal untuk ${mapel}. Tambahkan lewat menu Admin ya!`;
       return;
     }
     daftarSoal = json.data;
     tampilkanSoal();
   } catch (err) {
-    document.getElementById('teksPertanyaan').textContent = 'Gagal memuat soal. Pastikan API_URL sudah benar.';
+    document.getElementById('teksPertanyaan').textContent =
+      'Gagal memuat soal. Periksa deployment Web App Apps Script.';
   }
 }
 
@@ -134,8 +146,9 @@ function tampilkanSoal() {
 
   opsi.forEach(item => {
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'btn-opsi';
-    btn.innerHTML = `<span class="huruf">${item.huruf}</span> <span>${item.teks}</span>`;
+    btn.innerHTML = `<span class="huruf">${escapeHtml(item.huruf)}</span> <span>${escapeHtml(item.teks)}</span>`;
     btn.onclick = () => cekJawaban(item.huruf, btn);
     wadah.appendChild(btn);
   });
@@ -145,7 +158,7 @@ function cekJawaban(pilihan, btnEl) {
   const s = daftarSoal[indexSoal];
   jawabanTerakhirUser = pilihan;
   const semuaBtn = document.querySelectorAll('.btn-opsi');
-  semuaBtn.forEach(b => b.disabled = true);
+  semuaBtn.forEach(b => (b.disabled = true));
 
   const ikon = document.getElementById('ikonFeedback');
   const judul = document.getElementById('judulFeedback');
@@ -272,22 +285,27 @@ async function muatSoalAdmin() {
   try {
     const res = await fetch(`${API_URL}?action=getSoal&mapel=SEMUA`);
     const json = await res.json();
-    semuaSoalAdmin = json.data || [];
+    semuaSoalAdmin = Array.isArray(json.data) ? json.data : [];
     if (!semuaSoalAdmin.length) {
       tbody.innerHTML = '<tr><td colspan="4" class="text-center">Belum ada soal.</td></tr>';
       return;
     }
-    tbody.innerHTML = semuaSoalAdmin.map(s => `
-      <tr>
-        <td><strong>${s.mapel}</strong></td>
-        <td>${s.pertanyaan}</td>
-        <td><strong>${s.jawaban}</strong></td>
-        <td class="aksi-cell">
-          <button class="btn btn-warning btn-sm" onclick="pilihEdit('${s.id}')">Edit</button>
-          <button class="btn btn-danger btn-sm" onclick="hapusSoal('${s.id}')">Hapus</button>
-        </td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = semuaSoalAdmin
+      .map(s => {
+        const safeId = escapeAttr(s.id);
+        return `
+          <tr>
+            <td><strong>${escapeHtml(s.mapel)}</strong></td>
+            <td>${escapeHtml(s.pertanyaan)}</td>
+            <td><strong>${escapeHtml(s.jawaban)}</strong></td>
+            <td class="aksi-cell">
+              <button type="button" class="btn btn-warning btn-sm" onclick="pilihEdit('${safeId}')">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="hapusSoal('${safeId}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
   } catch (err) {
     tbody.innerHTML = '<tr><td colspan="4" class="text-center">Gagal memuat data.</td></tr>';
   }
@@ -328,7 +346,7 @@ async function simpanAtauEditSoal() {
 }
 
 function pilihEdit(id) {
-  const s = semuaSoalAdmin.find(x => x.id === id);
+  const s = semuaSoalAdmin.find(x => String(x.id) === String(id));
   if (!s) return;
   document.getElementById('soalId').value = s.id;
   document.getElementById('adminMapel').value = s.mapel;
