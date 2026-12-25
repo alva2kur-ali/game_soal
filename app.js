@@ -1,5 +1,5 @@
 // === GANTI DENGAN URL WEB APP APPS SCRIPT ANDA ===
-const API_URL = 'https://script.google.com/macros/s/AKfycbxuWWzp_klg7PYWi2ZIGnLcHGe_bXRauSReRqUmuRo5IzoeMGvlt4okvib0Wtew75Rv/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbypUibX5bnTR6LXJOeaYZryx2DHTLAZHx3M0LOTm6iHRsRnp1E1vjk-k5jk6luaTLhy/exec';
 
 let daftarSoal = [];
 let indexSoal = 0;
@@ -232,7 +232,7 @@ function bukaAdmin() {
     tampilkanHalaman('admin');
     muatSoalAdmin();
   } else {
-    document.getElementById('inputPassAdmin').value = 'guru2026';
+    document.getElementById('inputPassAdmin').value = '';
     tampilkanHalaman('login-admin');
   }
 }
