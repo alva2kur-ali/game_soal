@@ -255,6 +255,18 @@ function setVisibilityPasswordAdmin(terlihat) {
     );
   }
 }
+function lihatPassword() {
+  const inputPass = document.getElementById('inputPassAdmin');
+  const btnEye = document.getElementById('togglePassword');
+
+  if (inputPass.type === 'password') {
+    inputPass.type = 'text';
+    btnEye.textContent = '🙈'; // Ikon saat password terlihat
+  } else {
+    inputPass.type = 'password';
+    btnEye.textContent = '👁️'; // Ikon saat password tersembunyi
+  }
+}
 
 function togglePasswordAdmin() {
   const input = document.getElementById('inputPassAdmin');
