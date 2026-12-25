@@ -6,7 +6,6 @@
   <title>Petualangan Kuis Kelas 2 SD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://www.googleapis.com/auth/script.external_request. Untuk mengetahui informasi selengkapnya, lihat https://developers.google.com/apps-script/guides/support/troubleshooting#authorization-is" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -103,16 +102,31 @@
       </div>
     </section>
 
-         <div class="form-group">
+    <!-- 4. LOGIN ADMIN -->
+    <section id="halaman-login-admin" class="card">
+      <h2>🔐 Login Guru / Admin</h2>
+      <p>Masukkan password admin untuk mengelola bank soal.</p>
+      <div class="form-group">
         <label for="inputPassAdmin">Password Admin</label>
         <div class="password-wrapper">
           <input type="password" id="inputPassAdmin" placeholder="Masukkan password admin..." />
-          <button type="button" id="togglePassword" class="btn-eye" onclick="lihatPassword()" aria-label="Lihat password">
+          <button
+            type="button"
+            id="togglePassword"
+            class="btn-eye"
+            onclick="lihatPassword()"
+            aria-label="Tampilkan password"
+            aria-pressed="false"
+          >
             👁️
           </button>
         </div>
       </div>
-
+      <div class="feedback-actions">
+        <button class="btn btn-primary" onclick="loginAdmin()">Masuk</button>
+        <button class="btn btn-light" onclick="tampilkanHalaman('beranda')">Batal</button>
+      </div>
+    </section>
 
     <!-- 5. PANEL ADMIN -->
     <section id="halaman-admin" class="card">
@@ -180,10 +194,11 @@
               <th>Opsi_B</th>
               <th>Opsi_C</th>
               <th>Jawaban</th>
+              <th>Aksi</th>
             </tr>
           </thead>
           <tbody id="tbodySoal">
-            <tr><td colspan="4" class="text-center">Memuat data...</td></tr>
+            <tr><td colspan="7" class="text-center">Memuat data...</td></tr>
           </tbody>
         </table>
       </div>
@@ -191,6 +206,6 @@
   </main>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=1"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
