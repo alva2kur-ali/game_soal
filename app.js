@@ -233,8 +233,10 @@ async function panggilTanyaAI() {
       })
     });
     const json = await res.json();
-    teksAI.textContent = json.ok ? json.penjelasan : json.error;
-  } 
+    teksAI.textContent = json.ok ? json.penjelasan : (json.error || 'Penjelasan belum tersedia.');
+  } catch (err) {
+    teksAI.textContent = 'Maaf, koneksi ke Guru AI sedang gangguan.';
+  }
 }
 
 // ================= FITUR ADMIN =================
