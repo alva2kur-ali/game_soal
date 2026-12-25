@@ -1,0 +1,367 @@
+// === GANTI DENGAN URL WEB APP APPS SCRIPT ANDA ===
+const API_URL = 'TEMPEL_URL_WEB_APP_APPS_SCRIPT_DI_SINI';
+
+let daftarSoal = [];
+let indexSoal = 0;
+let skor = 0;
+let mapelAktif = '';
+let jawabanTerakhirUser = '';
+let adminPasswordAktif = '';
+let semuaSoalAdmin = [];
+
+// ================= NAVIGASI =================
+function tampilkanHalaman(id) {
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('aktif'));
+  document.getElementById('halaman-' + id).classList.add('aktif');
+
+  document.getElementById('btnModeUser').classList.toggle('active', id !== 'admin' && id !== 'login-admin');
+  document.getElementById('btnModeAdmin').classList.toggle('active', id === 'admin' || id === 'login-admin');
+}
+
+function showToast(pesan) {
+  const el = document.getElementById('toast');
+  el.textContent = pesan;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+// ================= EFEK SUARA (WEB AUDIO API) =================
+let audioCtx;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+// Suara tepuk tangan ceria
+function mainkanTepukTangan() {
+  const ctx = getAudioCtx();
+  const durasi = 0.08;
+  for (let i = 0; i < 10; i++) {
+    const start = ctx.currentTime + i * 0.09 + Math.random() * 0.02;
+    const bufferSize = ctx.sampleRate * durasi;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let j = 0; j < bufferSize; j++) {
+      data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.35));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1100 + Math.random() * 600;
+    filter.Q.value = 1.2;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.35, start);
+    gain.gain.exponentialRampToValueAtTime(0.01, start + durasi);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(start);
+  }
+}
+
+// Suara "dodot" (dua nada turun lucu)
+function mainkanSuaraDodot() {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+
+  const buatNada = (frekAwal, frekAkhir, mulai, dur) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(frekAwal, mulai);
+    osc.frequency.exponentialRampToValueAtTime(frekAkhir, mulai + dur);
+
+    gain.gain.setValueAtTime(0.18, mulai);
+    gain.gain.exponentialRampToValueAtTime(0.01, mulai + dur);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(mulai);
+    osc.stop(mulai + dur);
+  };
+
+  // "do-" lalu "-dot!"
+  buatNada(260, 220, now, 0.16);
+  buatNada(210, 110, now + 0.18, 0.32);
+}
+
+// ================= FITUR USER / KUIS =================
+async function mulaiKuis(mapel) {
+  mapelAktif = mapel;
+  indexSoal = 0;
+  skor = 0;
+  document.getElementById('badgeMapel').textContent = mapel;
+  document.getElementById('skorSekarang').textContent = '⭐ 0';
+  document.getElementById('teksPertanyaan').textContent = 'Memuat soal...';
+  document.getElementById('wadahOpsi').innerHTML = '';
+  document.getElementById('boxFeedback').classList.add('hidden');
+  tampilkanHalaman('kuis');
+
+  try {
+    const res = await fetch(`${API_URL}?action=getSoal&mapel=${encodeURIComponent(mapel)}`);
+    const json = await res.json();
+    if (!json.ok || !json.data.length) {
+      document.getElementById('teksPertanyaan').textContent = `Belum ada soal untuk ${mapel}. Tambahkan lewat menu Admin ya!`;
+      return;
+    }
+    daftarSoal = json.data;
+    tampilkanSoal();
+  } catch (err) {
+    document.getElementById('teksPertanyaan').textContent = 'Gagal memuat soal. Pastikan API_URL sudah benar.';
+  }
+}
+
+function tampilkanSoal() {
+  const s = daftarSoal[indexSoal];
+  document.getElementById('progressSoal').textContent = `Soal ${indexSoal + 1} / ${daftarSoal.length}`;
+  document.getElementById('teksPertanyaan').textContent = s.pertanyaan;
+  document.getElementById('boxFeedback').classList.add('hidden');
+  document.getElementById('wadahAI').classList.add('hidden');
+  document.getElementById('btnTanyaAI').disabled = false;
+
+  const wadah = document.getElementById('wadahOpsi');
+  wadah.innerHTML = '';
+  const opsi = [
+    { huruf: 'A', teks: s.opsiA },
+    { huruf: 'B', teks: s.opsiB },
+    { huruf: 'C', teks: s.opsiC }
+  ];
+
+  opsi.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-opsi';
+    btn.innerHTML = `<span class="huruf">${item.huruf}</span> <span>${item.teks}</span>`;
+    btn.onclick = () => cekJawaban(item.huruf, btn);
+    wadah.appendChild(btn);
+  });
+}
+
+function cekJawaban(pilihan, btnEl) {
+  const s = daftarSoal[indexSoal];
+  jawabanTerakhirUser = pilihan;
+  const semuaBtn = document.querySelectorAll('.btn-opsi');
+  semuaBtn.forEach(b => b.disabled = true);
+
+  const ikon = document.getElementById('ikonFeedback');
+  const judul = document.getElementById('judulFeedback');
+  const poinPerSoal = Math.round(100 / daftarSoal.length);
+
+  if (pilihan === s.jawaban) {
+    btnEl.classList.add('benar');
+    skor = Math.min(100, skor + poinPerSoal);
+    document.getElementById('skorSekarang').textContent = `⭐ ${skor}`;
+    ikon.innerHTML = '<span class="piala-getar">🏆</span>';
+    judul.textContent = 'Yey! Jawabanmu Benar!';
+    judul.style.color = '#16a34a';
+    mainkanTepukTangan();
+  } else {
+    btnEl.classList.add('salah');
+    semuaBtn.forEach(b => {
+      if (b.querySelector('.huruf').textContent === s.jawaban) b.classList.add('benar');
+    });
+    ikon.innerHTML = '<span class="nangis-goyang">😢</span>';
+    judul.textContent = `Ups! Yang benar adalah ${s.jawaban}`;
+    judul.style.color = '#ef4444';
+    mainkanSuaraDodot();
+  }
+
+  document.getElementById('boxFeedback').classList.remove('hidden');
+}
+
+function soalBerikutnya() {
+  indexSoal++;
+  if (indexSoal < daftarSoal.length) {
+    tampilkanSoal();
+  } else {
+    selesaikanKuis();
+  }
+}
+
+async function selesaikanKuis() {
+  const nama = document.getElementById('namaSiswa').value.trim() || 'Juara Cilik';
+  document.getElementById('angkaSkorAkhir').textContent = skor;
+  document.getElementById('pesanHasil').textContent = `Hebat, ${nama}! Kamu telah menyelesaikan kuis ${mapelAktif}.`;
+  tampilkanHalaman('hasil');
+  mainkanTepukTangan();
+
+  try {
+    await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'simpanSkor', nama, mapel: mapelAktif, skor })
+    });
+  } catch (_) {}
+}
+
+// ================= FITUR TANYA AI =================
+async function panggilTanyaAI() {
+  const s = daftarSoal[indexSoal];
+  const wadahAI = document.getElementById('wadahAI');
+  const teksAI = document.getElementById('teksAI');
+  const btn = document.getElementById('btnTanyaAI');
+
+  wadahAI.classList.remove('hidden');
+  teksAI.textContent = 'Sebentar ya, Guru AI sedang menyiapkan penjelasan... ✨';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'tanyaAI',
+        pertanyaan: s.pertanyaan,
+        pilihanUser: jawabanTerakhirUser,
+        jawabanBenar: s.jawaban,
+        opsiText: `A: ${s.opsiA}, B: ${s.opsiB}, C: ${s.opsiC}`
+      })
+    });
+    const json = await res.json();
+    teksAI.textContent = json.ok ? json.penjelasan : json.error;
+  } catch (err) {
+    teksAI.textContent = 'Maaf, koneksi ke Guru AI sedang gangguan.';
+  }
+}
+
+// ================= FITUR ADMIN =================
+function bukaAdmin() {
+  if (adminPasswordAktif) {
+    tampilkanHalaman('admin');
+    muatSoalAdmin();
+  } else {
+    document.getElementById('inputPassAdmin').value = '';
+    tampilkanHalaman('login-admin');
+  }
+}
+
+async function loginAdmin() {
+  const pass = document.getElementById('inputPassAdmin').value;
+  if (!pass) return showToast('Masukkan password dulu!');
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'adminLogin', password: pass })
+    });
+    const json = await res.json();
+    if (json.ok) {
+      adminPasswordAktif = pass;
+      tampilkanHalaman('admin');
+      muatSoalAdmin();
+      showToast('Selamat datang, Admin!');
+    } else {
+      showToast(json.error || 'Password salah!');
+    }
+  } catch (err) {
+    showToast('Gagal terhubung ke server.');
+  }
+}
+
+function logoutAdmin() {
+  adminPasswordAktif = '';
+  resetFormSoal();
+  tampilkanHalaman('beranda');
+}
+
+async function muatSoalAdmin() {
+  const tbody = document.getElementById('tbodySoal');
+  tbody.innerHTML = '<tr><td colspan="4" class="text-center">Memuat...</td></tr>';
+  try {
+    const res = await fetch(`${API_URL}?action=getSoal&mapel=SEMUA`);
+    const json = await res.json();
+    semuaSoalAdmin = json.data || [];
+    if (!semuaSoalAdmin.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center">Belum ada soal.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = semuaSoalAdmin.map(s => `
+      <tr>
+        <td><strong>${s.mapel}</strong></td>
+        <td>${s.pertanyaan}</td>
+        <td><strong>${s.jawaban}</strong></td>
+        <td class="aksi-cell">
+          <button class="btn btn-warning btn-sm" onclick="pilihEdit('${s.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="hapusSoal('${s.id}')">Hapus</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center">Gagal memuat data.</td></tr>';
+  }
+}
+
+async function simpanAtauEditSoal() {
+  const id = document.getElementById('soalId').value;
+  const data = {
+    id,
+    mapel: document.getElementById('adminMapel').value,
+    pertanyaan: document.getElementById('adminPertanyaan').value.trim(),
+    opsiA: document.getElementById('adminOpsiA').value.trim(),
+    opsiB: document.getElementById('adminOpsiB').value.trim(),
+    opsiC: document.getElementById('adminOpsiC').value.trim(),
+    jawaban: document.getElementById('adminJawaban').value
+  };
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: id ? 'editSoal' : 'simpanSoal',
+        password: adminPasswordAktif,
+        data
+      })
+    });
+    const json = await res.json();
+    if (json.ok) {
+      showToast(json.message);
+      resetFormSoal();
+      muatSoalAdmin();
+    } else {
+      showToast(json.error || 'Gagal menyimpan');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan koneksi.');
+  }
+}
+
+function pilihEdit(id) {
+  const s = semuaSoalAdmin.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('soalId').value = s.id;
+  document.getElementById('adminMapel').value = s.mapel;
+  document.getElementById('adminPertanyaan').value = s.pertanyaan;
+  document.getElementById('adminOpsiA').value = s.opsiA;
+  document.getElementById('adminOpsiB').value = s.opsiB;
+  document.getElementById('adminOpsiC').value = s.opsiC;
+  document.getElementById('adminJawaban').value = s.jawaban;
+  document.getElementById('btnSimpanSoal').textContent = '✅ Update Soal';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function hapusSoal(id) {
+  if (!confirm('Yakin ingin menghapus soal ini?')) return;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'hapusSoal', password: adminPasswordAktif, id })
+    });
+    const json = await res.json();
+    if (json.ok) {
+      showToast('Soal dihapus.');
+      muatSoalAdmin();
+    } else {
+      showToast(json.error || 'Gagal menghapus');
+    }
+  } catch (err) {
+    showToast('Gagal terhubung ke server.');
+  }
+}
+
+function resetFormSoal() {
+  document.getElementById('formSoal').reset();
+  document.getElementById('soalId').value = '';
+  document.getElementById('btnSimpanSoal').textContent = '💾 Simpan Soal';
+}
