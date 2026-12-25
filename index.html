@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Petualangan Kuis Kelas 2 SD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">🎒</span>
+      <div>
+        <h1>Kuis Ceria Kelas 2 SD</h1>
+        <p>Belajar sambil bermain & raih piala!</p>
+      </div>
+    </div>
+    <div class="nav-btns">
+      <button id="btnModeUser" class="btn-nav active" onclick="tampilkanHalaman('beranda')">🎮 Main</button>
+      <button id="btnModeAdmin" class="btn-nav" onclick="bukaAdmin()">🔐 Admin</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. BERANDA / PILIH MAPEL -->
+    <section id="halaman-beranda" class="card aktif">
+      <h2>Hai, Juara! Pilih Pelajaran Yuk 🌟</h2>
+      <div class="input-nama-wrap">
+        <label for="namaSiswa">Nama Kamu:</label>
+        <input type="text" id="namaSiswa" placeholder="Tulis namamu di sini..." maxlength="30" />
+      </div>
+      <div class="grid-mapel">
+        <button class="mapel-card mapel-ppkn" onclick="mulaiKuis('Pendidikan Pancasila')">
+          <span class="icon">🦅</span>
+          <strong>Pendidikan Pancasila</strong>
+        </button>
+        <button class="mapel-card mapel-bindo" onclick="mulaiKuis('Bahasa Indonesia')">
+          <span class="icon">📚</span>
+          <strong>Bahasa Indonesia</strong>
+        </button>
+        <button class="mapel-card mapel-mtk" onclick="mulaiKuis('Matematika')">
+          <span class="icon">🧮</span>
+          <strong>Matematika</strong>
+        </button>
+        <button class="mapel-card mapel-pjok" onclick="mulaiKuis('PJOK')">
+          <span class="icon">⚽</span>
+          <strong>PJOK</strong>
+        </button>
+        <button class="mapel-card mapel-bing" onclick="mulaiKuis('Bahasa Inggris')">
+          <span class="icon">🌍</span>
+          <strong>Bahasa Inggris</strong>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. HALAMAN KUIS -->
+    <section id="halaman-kuis" class="card">
+      <div class="kuis-header">
+        <span id="badgeMapel" class="badge">Matematika</span>
+        <span id="progressSoal" class="badge badge-info">Soal 1 / 5</span>
+        <span id="skorSekarang" class="badge badge-skor">⭐ 0</span>
+      </div>
+
+      <div class="soal-box">
+        <h2 id="teksPertanyaan">Memuat soal...</h2>
+      </div>
+
+      <div id="wadahOpsi" class="grid-opsi"></div>
+
+      <!-- Umpan Balik Benar / Salah + Tanya AI -->
+      <div id="boxFeedback" class="feedback hidden">
+        <div id="ikonFeedback" class="ikon-besar"></div>
+        <h3 id="judulFeedback"></h3>
+        <div id="wadahAI" class="ai-box hidden">
+          <strong>🤖 Kata Guru AI:</strong>
+          <p id="teksAI">Sedang berpikir...</p>
+        </div>
+        <div class="feedback-actions">
+          <button id="btnTanyaAI" class="btn btn-ai" onclick="panggilTanyaAI()">🤖 Tanya AI Kenapa?</button>
+          <button id="btnLanjut" class="btn btn-primary" onclick="soalBerikutnya()">Lanjut ➡️</button>
+        </div>
+      </div>
+
+      <div class="kuis-footer">
+        <button class="btn btn-light" onclick="tampilkanHalaman('beranda')">⬅️ Ganti Pelajaran</button>
+      </div>
+    </section>
+
+    <!-- 3. HALAMAN HASIL AKHIR -->
+    <section id="halaman-hasil" class="card text-center">
+      <div class="ikon-besar piala-getar">🏆</div>
+      <h2>Hore, Selesai!</h2>
+      <p id="pesanHasil" class="hasil-pesan"></p>
+      <div class="skor-akhir-box">
+        <span>Skor Kamu</span>
+        <strong id="angkaSkorAkhir">100</strong>
+      </div>
+      <div class="feedback-actions center">
+        <button class="btn btn-primary" onclick="tampilkanHalaman('beranda')">🎮 Main Lagi</button>
+      </div>
+    </section>
+
+    <!-- 4. LOGIN ADMIN -->
+    <section id="halaman-login-admin" class="card">
+      <h2>🔐 Login Guru / Admin</h2>
+      <p>Masukkan password admin untuk mengelola bank soal.</p>
+      <div class="form-group">
+        <input type="password" id="inputPassAdmin" placeholder="Masukkan password..." />
+      </div>
+      <div class="feedback-actions">
+        <button class="btn btn-primary" onclick="loginAdmin()">Masuk</button>
+        <button class="btn btn-light" onclick="tampilkanHalaman('beranda')">Batal</button>
+      </div>
+    </section>
+
+    <!-- 5. PANEL ADMIN -->
+    <section id="halaman-admin" class="card">
+      <div class="admin-head">
+        <h2>🛠️ Kelola Bank Soal</h2>
+        <button class="btn btn-light btn-sm" onclick="logoutAdmin()">Keluar</button>
+      </div>
+
+      <form id="formSoal" class="form-admin" onsubmit="event.preventDefault(); simpanAtauEditSoal();">
+        <input type="hidden" id="soalId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>Bidang Studi</label>
+            <select id="adminMapel" required>
+              <option value="Pendidikan Pancasila">Pendidikan Pancasila</option>
+              <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+              <option value="Matematika">Matematika</option>
+              <option value="PJOK">PJOK</option>
+              <option value="Bahasa Inggris">Bahasa Inggris</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Jawaban Benar</label>
+            <select id="adminJawaban" required>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Pertanyaan</label>
+          <textarea id="adminPertanyaan" rows="2" placeholder="Tulis pertanyaan di sini..." required></textarea>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Opsi A</label>
+            <input type="text" id="adminOpsiA" placeholder="Pilihan A" required />
+          </div>
+          <div class="form-group">
+            <label>Opsi B</label>
+            <input type="text" id="adminOpsiB" placeholder="Pilihan B" required />
+          </div>
+          <div class="form-group">
+            <label>Opsi C</label>
+            <input type="text" id="adminOpsiC" placeholder="Pilihan C" required />
+          </div>
+        </div>
+
+        <div class="feedback-actions">
+          <button type="submit" id="btnSimpanSoal" class="btn btn-primary">💾 Simpan Soal</button>
+          <button type="button" class="btn btn-warning" onclick="resetFormSoal()">🔄 Reset</button>
+        </div>
+      </form>
+
+      <div class="tabel-wrap">
+        <table class="tabel-soal">
+          <thead>
+            <tr>
+              <th>Mapel</th>
+              <th>Pertanyaan</th>
+              <th>Kunci</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodySoal">
+            <tr><td colspan="4" class="text-center">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
