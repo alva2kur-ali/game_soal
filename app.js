@@ -232,7 +232,7 @@ function bukaAdmin() {
     tampilkanHalaman('admin');
     muatSoalAdmin();
   } else {
-    document.getElementById('inputPassAdmin').value = '';
+    document.getElementById('inputPassAdmin').value = 'guru2026';
     tampilkanHalaman('login-admin');
   }
 }
