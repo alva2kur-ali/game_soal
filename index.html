@@ -107,7 +107,7 @@
       <h2>🔐 Login Guru / Admin</h2>
       <p>Masukkan password admin untuk mengelola bank soal.</p>
       <div class="form-group">
-        <input type="password" id="inputPassAdmin" placeholder="guru2026" />
+        <input type="password" id="inputPassAdmin" placeholder="" />
       </div>
       <div class="feedback-actions">
         <button class="btn btn-primary" onclick="loginAdmin()">Masuk</button>
@@ -175,10 +175,13 @@
         <table class="tabel-soal">
           <thead>
             <tr>
+              <th>ID</th>
               <th>Mapel</th>
               <th>Pertanyaan</th>
-              <th>Kunci</th>
-              <th>Aksi</th>
+              <th>Opsi_A</th>
+              <th>Opsi_B</th>
+              <th>Opsi_C</th>
+              <th>Jawaban</th>
             </tr>
           </thead>
           <tbody id="tbodySoal">
