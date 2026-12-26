@@ -1,5 +1,5 @@
 // === URL WEB APP APPS SCRIPT ===
-const API_URL = 'https://script.google.com/macros/s/AKfycbxp71SbVUC0Cn2zjOAo-YVp3--ljVHNufp7HXXfW-7pBQcBr-7HMVP--qMBEVJpVC-L/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwS_TzGpWVvZchU3Ohc6H30BaXj8d3bRGMkV_471grvlM5z-JmybuPyxOJIATUXZ21S/exec';
 
 let daftarSoal = [];
 let indexSoal = 0;
