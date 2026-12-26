@@ -223,11 +223,23 @@ async function selesaikanKuis() {
 }
 
 // ================= FITUR TANYA AI =================
+function buatPenjelasanCadangan(s) {
+  const petaOpsi = {
+    A: s.opsiA,
+    B: s.opsiB,
+    C: s.opsiC
+  };
+  const teksBenar = petaOpsi[s.jawaban] ? ` (${s.jawaban}: ${petaOpsi[s.jawaban]})` : '';
+  return `Jawaban yang tepat adalah ${s.jawaban}${teksBenar}. Coba perhatikan kembali kata kunci pada soal "${s.pertanyaan}" agar makin mantap!`;
+}
+
 async function panggilTanyaAI() {
   const s = daftarSoal[indexSoal];
   const wadahAI = document.getElementById('wadahAI');
   const teksAI = document.getElementById('teksAI');
   const btn = document.getElementById('btnTanyaAI');
+
+  if (!s) return;
 
   wadahAI.classList.remove('hidden');
   teksAI.textContent = 'Sebentar ya, Guru AI sedang menyiapkan penjelasan... ✨';
@@ -241,9 +253,14 @@ async function panggilTanyaAI() {
       jawabanBenar: s.jawaban,
       opsiText: `A: ${s.opsiA}, B: ${s.opsiB}, C: ${s.opsiC}`
     });
-    teksAI.textContent = json.ok ? json.penjelasan : (json.error || 'Penjelasan belum tersedia.');
+
+    if (json && json.ok && json.penjelasan) {
+      teksAI.textContent = json.penjelasan;
+    } else {
+      teksAI.textContent = buatPenjelasanCadangan(s);
+    }
   } catch (err) {
-    teksAI.textContent = 'Maaf, koneksi ke Guru AI sedang gangguan.';
+    teksAI.textContent = buatPenjelasanCadangan(s);
   }
 }
 
